@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東亞各國赴美移民流量變化 — 動態桑基圖</title>
+  <style>
+    :root {
+      --bg: #f5f4ef;
+      --surface: #ffffff;
+      --border: #e3dfd4;
+      --text: #1e242b;
+      --muted: #5f6670;
+      --accent: #1f4e78;
+      --shadow: 0 8px 26px rgba(24, 32, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.62rem;
+      color: #162433;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+    .source-pill {
+      display: inline-flex;
+      align-items: center;
+      background: #e9eff6;
+      color: #163d61;
+      border: 1px solid #c7d7e6;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .period-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .period-badge {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #163a59;
+      letter-spacing: 0.01em;
+    }
+    .period-type-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #f0ede4;
+      color: #554f43;
+    }
+    .period-metrics {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .period-metrics strong {
+      color: #162433;
+      font-size: 0.98rem;
+    }
+    .scale-tabs {
+      display: inline-flex;
+      background: #efede6;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+    .scale-btn {
+      border: none;
+      background: transparent;
+      color: #464d54;
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .scale-btn.active {
+      background: #ffffff;
+      color: #163a59;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .sankey-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    svg#sankey {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+    .flow-path {
+      transition: fill-opacity 0.15s ease;
+      cursor: pointer;
+    }
+    .flow-path:hover {
+      fill-opacity: 0.82 !important;
+    }
+    .node-label {
+      font-size: 13px;
+      font-weight: 700;
+      fill: #1c242c;
+    }
+    .node-sub {
+      font-size: 11.5px;
+      fill: #5a626b;
+    }
+    .col-header {
+      font-size: 12px;
+      font-weight: 700;
+      fill: #6a727c;
+      letter-spacing: 0.04em;
+    }
+
+    /* Timeline panel */
+    .timeline-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 22px 20px;
+      box-shadow: var(--shadow);
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-btn {
+      border: 1px solid #d4cfc3;
+      background: #ffffff;
+      color: #1f2428;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .ctrl-btn:hover {
+      background: #f5f3ec;
+    }
+    .ctrl-btn.primary {
+      background: #1f4e78;
+      border-color: #1f4e78;
+      color: #ffffff;
+      min-width: 110px;
+      justify-content: center;
+    }
+    .ctrl-btn.primary:hover {
+      background: #173d5f;
+    }
+    .ctrl-btn.primary.paused {
+      background: #c84b31;
+      border-color: #c84b31;
+    }
+    .ctrl-btn.primary.paused:hover {
+      background: #ab3d26;
+    }
+    .speed-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .speed-btn {
+      border: 1px solid #d9d4c7;
+      background: #faf9f5;
+      color: #3f464e;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .speed-btn.active {
+      background: #1f4e78;
+      border-color: #1f4e78;
+      color: #ffffff;
+    }
+    .slider-wrap {
+      position: relative;
+      padding: 6px 2px 2px;
+    }
+    input[type="range"]#timeline-slider {
+      width: 100%;
+      accent-color: #1f4e78;
+      cursor: pointer;
+      height: 7px;
+    }
+    .ticks-row {
+      display: grid;
+      grid-template-columns: repeat(23, 1fr);
+      gap: 2px;
+      margin-top: 8px;
+    }
+    .tick-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 1px;
+      font-size: 10.5px;
+      color: #6b727c;
+      cursor: pointer;
+      border-radius: 5px;
+      font-family: inherit;
+      text-align: center;
+      transition: all 0.12s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tick-btn:hover {
+      background: #efede6;
+      color: #162433;
+    }
+    .tick-btn.active {
+      background: #1f4e78;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      background: rgba(22, 29, 37, 0.96);
+      color: #f8f9fa;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.24);
+      display: none;
+      min-width: 220px;
+    }
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    footer strong {
+      color: #1e242b;
+    }
+    @media (max-width: 900px) {
+      .ticks-row {
+        grid-template-columns: repeat(8, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>東亞各國移入美國流量變化 — 動態桑基圖（1820–2022）</h1>
+        <p>逐時期播放中國、香港、日本、韓國與台灣赴美移民流量結構與規模演變</p>
+      </div>
+      <div class="source-pill">資料來源：美國國土安全部移民統計年鑑 2022</div>
+    </header>
+
+    <section class="card">
+      <div class="top-bar">
+        <div class="period-banner">
+          <span class="period-badge" id="period-badge">1820 to 1829</span>
+          <span class="period-type-tag" id="period-type-tag">十年累計</span>
+          <div class="period-metrics">
+            <span>東亞移民總和：<strong id="ea-total-txt">0</strong> 人</span>
+            <span>全體美國移民：<strong id="all-total-txt">0</strong> 人</span>
+            <span>東亞佔全體：<strong id="ea-share-txt">0%</strong></span>
+          </div>
+        </div>
+        <div class="scale-tabs">
+          <button class="scale-btn active" data-scale="proportion">佔比結構視角（滿版比例）</button>
+          <button class="scale-btn" data-scale="volume">流量規模視角（依歷年峰值縮放）</button>
+        </div>
+      </div>
+
+      <div class="sankey-wrap">
+        <svg id="sankey" viewBox="0 0 1160 470" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </section>
+
+    <section class="timeline-card">
+      <div class="controls-row">
+        <div class="btn-group">
+          <button class="ctrl-btn primary" id="play-pause-btn">⏸ 暫停</button>
+          <button class="ctrl-btn" id="prev-btn">⏮ 上一段</button>
+          <button class="ctrl-btn" id="next-btn">下一段 ⏭</button>
+          <button class="ctrl-btn" id="replay-btn">↺ 從頭播放</button>
+        </div>
+        <div class="speed-group">
+          <span>播放速度：</span>
+          <button class="speed-btn" data-ms="2000">慢速 (2秒)</button>
+          <button class="speed-btn active" data-ms="1200">標準 (1.2秒)</button>
+          <button class="speed-btn" data-ms="650">快速 (0.65秒)</button>
+        </div>
+      </div>
+
+      <div class="slider-wrap">
+        <input type="range" id="timeline-slider" min="0" max="22" value="0" step="1" aria-label="時間軸滑桿" />
+        <div class="ticks-row" id="ticks-row"></div>
+      </div>
+    </section>
+
+    <footer>
+      <strong>資料來源：美國國土安全部移民統計年鑑 2022</strong>（U.S. Department of Homeland Security, Yearbook of Immigration Statistics 2022, Table 2）｜韓國包含北韓與南韓；1820–2019 為每十年合計，2020–2022 為單一財政年度。
+    </footer>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const DATA = {"periods": ["1820 to 1829", "1830 to 1839", "1840 to 1849", "1850 to 1859", "1860 to 1869", "1870 to 1879", "1880 to 1889", "1890 to 1899", "1900 to 1909", "1910 to 1919", "1920 to 1929", "1930 to 1939", "1940 to 1949", "1950 to 1959", "1960 to 1969", "1970 to 1979", "1980 to 1989", "1990 to 1999", "2000 to 2009", "2010 to 2019", "2020", "2021", "2022"], "countries": [{"label": "China (中國)", "values": [3, 8, 32, 35933, 54028, 133139, 65797, 15268, 19884, 20916, 30648, 5874, 16072, 8836, 14060, 17627, 170897, 342058, 591711, 707314, 39642, 48072, 62022]}, {"label": "Hong Kong (香港)", "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13781, 67047, 117350, 112132, 116894, 57583, 27341, 2143, 1602, 2564]}, {"label": "Japan (日本)", "values": [0, 0, 0, 0, 138, 193, 1583, 13998, 139712, 77125, 42057, 2683, 1557, 41968, 40956, 52812, 44150, 66582, 84552, 59145, 4153, 4336, 4248]}, {"label": "Korea (韓國，含南北韓)", "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 83, 4845, 27048, 241192, 322708, 179770, 209758, 201059, 16021, 12352, 14899]}, {"label": "Taiwan (台灣)", "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 721, 15657, 83155, 119051, 132647, 92657, 53860, 4759, 4233, 4714]}], "east_asia_total": [3, 8, 32, 35933, 54166, 133332, 67380, 29266, 159596, 98041, 72705, 8557, 17712, 70151, 164768, 512136, 768938, 837951, 1036261, 1048719, 66718, 70595, 88447], "all_total": [128502, 538381, 1427337, 2814554, 2081261, 2742137, 5248568, 3694294, 8202388, 6347380, 4295510, 699375, 856608, 2499268, 3213749, 4248203, 6244379, 9775398, 10299430, 10633446, 707362, 740002, 1018349]};
+
+    const COLORS = {
+      "China (中國)": "#c84b31",
+      "Hong Kong (香港)": "#e09f3e",
+      "Japan (日本)": "#2b5c8f",
+      "Korea (韓國，含南北韓)": "#7a5195",
+      "Taiwan (台灣)": "#2a9d8f"
+    };
+
+    const SHORT_TICK = p => {
+      if (p.includes("to")) return p.split(" to ")[0];
+      return p;
+    };
+
+    const fmtNum = n => Math.round(n).toLocaleString("en-US");
+
+    const maxEaTotal = Math.max(...DATA.east_asia_total);
+    const maxAllTotal = Math.max(...DATA.all_total);
+
+    let currentIdx = 0;
+    let isPlaying = true;
+    let scaleMode = "proportion"; // "proportion" | "volume"
+    let stepDurationMs = 1200;
+    let playTimer = null;
+    let animFrame = null;
+
+    // Interpolated state for smooth Sankey transitions
+    let displayState = getPeriodSnapshot(0);
+
+    function getPeriodSnapshot(idx) {
+      return {
+        countries: DATA.countries.map(c => c.values[idx]),
+        eaTotal: DATA.east_asia_total[idx],
+        allTotal: DATA.all_total[idx]
+      };
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function animateToPeriod(targetIdx) {
+      if (animFrame) cancelAnimationFrame(animFrame);
+      const startState = {
+        countries: [...displayState.countries],
+        eaTotal: displayState.eaTotal,
+        allTotal: displayState.allTotal
+      };
+      const endState = getPeriodSnapshot(targetIdx);
+      const duration = Math.min(480, stepDurationMs * 0.55);
+      const t0 = performance.now();
+
+      function tick(now) {
+        const rawT = Math.min(1, (now - t0) / duration);
+        const k = easeInOutCubic(rawT);
+        displayState = {
+          countries: startState.countries.map((sv, i) => sv + (endState.countries[i] - sv) * k),
+          eaTotal: startState.eaTotal + (endState.eaTotal - startState.eaTotal) * k,
+          allTotal: startState.allTotal + (endState.allTotal - startState.allTotal) * k
+        };
+        drawSankey(displayState, targetIdx);
+        if (rawT < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else {
+          displayState = endState;
+          drawSankey(displayState, targetIdx);
+        }
+      }
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    function cubicRibbon(x0, y0Top, y0Bot, x1, y1Top, y1Bot) {
+      const cx = (x0 + x1) / 2;
+      return [
+        `M ${x0},${y0Top}`,
+        `C ${cx},${y0Top} ${cx},${y1Top} ${x1},${y1Top}`,
+        `L ${x1},${y1Bot}`,
+        `C ${cx},${y1Bot} ${cx},${y0Bot} ${x0},${y0Bot}`,
+        "Z"
+      ].join(" ");
+    }
+
+    function drawSankey(state, targetIdx) {
+      const svg = document.getElementById("sankey");
+      const W = 1160, H = 470;
+      const topY = 48, botY = 436;
+      const availH = botY - topY; // 388
+
+      const leftX = 245;
+      const midX = 650;
+      const rightX = 955;
+      const nodeW = 24;
+
+      const cVals = state.countries;
+      const eaSum = Math.max(0.0001, cVals.reduce((a, b) => a + b, 0));
+
+      // Determine total flow height in pixels
+      let flowTotalH;
+      if (scaleMode === "proportion") {
+        flowTotalH = 310;
+      } else {
+        const ratio = Math.sqrt(eaSum / maxEaTotal);
+        flowTotalH = Math.max(26, Math.min(320, 320 * ratio));
+      }
+
+      // Compute left node heights & positions (consistent 5 slots with clean gaps)
+      const gap = 14;
+      const nCountries = DATA.countries.length;
+      const minSlotH = 26;
+      const rawHeights = cVals.map(v => (v / eaSum) * flowTotalH);
+      const slotHeights = rawHeights.map(h => Math.max(minSlotH, h));
+      const totalLeftSpan = slotHeights.reduce((a, b) => a + b, 0) + gap * (nCountries - 1);
+
+      // Center left stack vertically within availH
+      let curY = topY + (availH - totalLeftSpan) / 2;
+      if (curY < topY) curY = topY;
+
+      const leftNodes = DATA.countries.map((c, i) => {
+        const slotH = slotHeights[i];
+        const flowH = rawHeights[i];
+        const slotTop = curY;
+        const slotBot = slotTop + slotH;
+        const flowTop = slotTop + (slotH - flowH) / 2;
+        const flowBot = flowTop + flowH;
+        curY += slotH + gap;
+        return {
+          label: c.label,
+          color: COLORS[c.label],
+          val: cVals[i],
+          exactVal: c.values[targetIdx],
+          shareEA: (cVals[i] / eaSum) * 100,
+          shareAll: state.allTotal > 0 ? (cVals[i] / state.allTotal) * 100 : 0,
+          slotTop, slotBot, slotH,
+          flowTop, flowBot, flowH
+        };
+      });
+
+      // Middle node: 東亞移民總和
+      const midH = Math.max(18, flowTotalH);
+      const midTop = topY + (availH - midH) / 2;
+      const midBot = midTop + midH;
+
+      // Right node: 美國合法永久居民（全體移民總和）
+      const allRatio = state.allTotal > 0 ? Math.min(1, eaSum / state.allTotal) : 0;
+      const rightBarTotalH = scaleMode === "proportion"
+        ? 330
+        : Math.max(44, Math.min(340, 340 * Math.sqrt(state.allTotal / maxAllTotal)));
+      const rightTop = topY + (availH - rightBarTotalH) / 2;
+      const rightBot = rightTop + rightBarTotalH;
+
+      // Portion on destination bar representing East Asia (ensure visible sliver >= 4px when eaSum > 0)
+      const eaDestH = Math.max(4, rightBarTotalH * allRatio);
+      const eaDestTop = rightTop;
+      const eaDestBot = eaDestTop + eaDestH;
+
+      let parts = [];
+
+      // Column headers
+      parts.push(`<text class="col-header" x="${leftX + nodeW}" y="24" text-anchor="end">東亞最後居住國 / 地區</text>`);
+      parts.push(`<text class="col-header" x="${midX + nodeW / 2}" y="24" text-anchor="middle">東亞匯流總和</text>`);
+      parts.push(`<text class="col-header" x="${rightX}" y="24" text-anchor="start">美國移民總體規模</text>`);
+
+      // Draw ribbons: Left -> Mid
+      let midAccY = midTop;
+      leftNodes.forEach(nd => {
+        if (nd.flowH > 0.25) {
+          const mTop = midAccY;
+          const mBot = mTop + nd.flowH;
+          midAccY = mBot;
+          const d = cubicRibbon(
+            leftX + nodeW, nd.flowTop, nd.flowBot,
+            midX, mTop, mBot
+          );
+          parts.push(
+            `<path class="flow-path" d="${d}" fill="${nd.color}" fill-opacity="0.55" data-type="country" data-name="${nd.label}"/>`
+          );
+        }
+      });
+
+      // Draw ribbon: Mid -> Right (東亞總和 -> 美國全體移民中的東亞部分)
+      const midToRightPath = cubicRibbon(
+        midX + nodeW, midTop, midBot,
+        rightX, eaDestTop, eaDestBot
+      );
+      parts.push(
+        `<path class="flow-path" d="${midToRightPath}" fill="#1f4e78" fill-opacity="0.34" data-type="total"/>`
+      );
+
+      // Draw Left Nodes + Labels
+      leftNodes.forEach(nd => {
+        const isZero = nd.exactVal === 0;
+        const barColor = isZero ? "#d8d4c8" : nd.color;
+        parts.push(
+          `<rect x="${leftX}" y="${nd.slotTop}" width="${nodeW}" height="${nd.slotH}" rx="4" fill="${barColor}"/>`
+        );
+        if (!isZero && nd.flowH < nd.slotH) {
+          parts.push(
+            `<rect x="${leftX}" y="${nd.flowTop}" width="${nodeW}" height="${nd.flowH}" rx="3" fill="${nd.color}"/>`
+          );
+        }
+        const cy = (nd.slotTop + nd.slotBot) / 2;
+        parts.push(
+          `<text class="node-label" x="${leftX - 10}" y="${cy - 2}" text-anchor="end" style="fill:${isZero ? '#8c9298' : '#1c242c'}">${nd.label}</text>`
+        );
+        parts.push(
+          `<text class="node-sub" x="${leftX - 10}" y="${cy + 14}" text-anchor="end">${fmtNum(nd.val)} 人 (${nd.shareEA.toFixed(1)}%)</text>`
+        );
+      });
+
+      // Draw Middle Node (東亞移民總和)
+      parts.push(
+        `<rect x="${midX}" y="${midTop}" width="${nodeW}" height="${midH}" rx="5" fill="#1f4e78"/>`
+      );
+      const midLabelY = Math.max(topY + 14, midTop - 18);
+      parts.push(
+        `<text class="node-label" x="${midX + nodeW / 2}" y="${midLabelY}" text-anchor="middle">東亞移民總和</text>`
+      );
+      parts.push(
+        `<text class="node-sub" x="${midX + nodeW / 2}" y="${midBot + 18}" text-anchor="middle">${fmtNum(state.eaTotal)} 人</text>`
+      );
+
+      // Draw Right Node (美國全體合法永久居民)
+      // Background portion = 非東亞地區移民
+      parts.push(
+        `<rect x="${rightX}" y="${rightTop}" width="${nodeW}" height="${rightBarTotalH}" rx="5" fill="#d3d8de"/>`
+      );
+      // Top highlight = 東亞佔比
+      parts.push(
+        `<rect x="${rightX}" y="${eaDestTop}" width="${nodeW}" height="${eaDestH}" rx="3" fill="#1f4e78"/>`
+      );
+
+      const eaPctAll = state.allTotal > 0 ? (state.eaTotal / state.allTotal) * 100 : 0;
+      const otherSum = Math.max(0, state.allTotal - state.eaTotal);
+
+      parts.push(
+        `<text class="node-label" x="${rightX + nodeW + 12}" y="${eaDestTop + 14}" text-anchor="start">東亞地區佔比</text>`
+      );
+      parts.push(
+        `<text class="node-sub" x="${rightX + nodeW + 12}" y="${eaDestTop + 31}" text-anchor="start">${fmtNum(state.eaTotal)} 人 (${eaPctAll.toFixed(2)}%)</text>`
+      );
+
+      const midRestY = Math.max(eaDestTop + 62, (eaDestBot + rightBot) / 2);
+      parts.push(
+        `<text class="node-label" x="${rightX + nodeW + 12}" y="${midRestY - 4}" text-anchor="start" style="fill:#4b5563;">其他地區移民</text>`
+      );
+      parts.push(
+        `<text class="node-sub" x="${rightX + nodeW + 12}" y="${midRestY + 13}" text-anchor="start">${fmtNum(otherSum)} 人 (${(100 - eaPctAll).toFixed(2)}%)</text>`
+      );
+
+      parts.push(
+        `<text class="node-label" x="${rightX + nodeW + 12}" y="${rightBot + 20}" text-anchor="start" style="fill:#163a59;">全體移民總和：${fmtNum(state.allTotal)} 人</text>`
+      );
+
+      svg.innerHTML = parts.join("");
+
+      // Hover tooltips
+      const tooltip = document.getElementById("tooltip");
+      svg.querySelectorAll(".flow-path").forEach(p => {
+        p.addEventListener("mouseenter", e => {
+          const period = DATA.periods[currentIdx];
+          if (p.dataset.type === "country") {
+            const name = p.dataset.name;
+            const cObj = DATA.countries.find(c => c.label === name);
+            const val = cObj.values[currentIdx];
+            const eaTot = DATA.east_asia_total[currentIdx];
+            const allTot = DATA.all_total[currentIdx];
+            const pEA = eaTot > 0 ? ((val / eaTot) * 100).toFixed(1) : "0.0";
+            const pAll = allTot > 0 ? ((val / allTot) * 100).toFixed(2) : "0.00";
+            tooltip.innerHTML = `
+              <div style="font-weight:700;margin-bottom:4px;">${name}｜${period}</div>
+              <div>移入美國人數：<strong>${fmtNum(val)}</strong> 人</div>
+              <div>佔東亞移民比例：<strong>${pEA}%</strong></div>
+              <div>佔全體移民比例：<strong>${pAll}%</strong></div>
+            `;
+          } else {
+            const eaTot = DATA.east_asia_total[currentIdx];
+            const allTot = DATA.all_total[currentIdx];
+            const pAll = allTot > 0 ? ((eaTot / allTot) * 100).toFixed(2) : "0.00";
+            tooltip.innerHTML = `
+              <div style="font-weight:700;margin-bottom:4px;">東亞地區合計｜${period}</div>
+              <div>東亞移民總和：<strong>${fmtNum(eaTot)}</strong> 人</div>
+              <div>全體移民總和：<strong>${fmtNum(allTot)}</strong> 人</div>
+              <div>東亞佔全體比例：<strong>${pAll}%</strong></div>
+            `;
+          }
+          tooltip.style.display = "block";
+          moveTooltip(e);
+        });
+        p.addEventListener("mousemove", moveTooltip);
+        p.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+      });
+    }
+
+    function moveTooltip(e) {
+      const tooltip = document.getElementById("tooltip");
+      const pad = 14;
+      let left = e.clientX + pad;
+      let top = e.clientY + pad;
+      const rect = tooltip.getBoundingClientRect();
+      if (left + rect.width > window.innerWidth - 8) left = e.clientX - rect.width - pad;
+      if (top + rect.height > window.innerHeight - 8) top = e.clientY - rect.height - pad;
+      tooltip.style.left = left + "px";
+      tooltip.style.top = top + "px";
+    }
+
+    function updatePeriodUI(idx, animate = true) {
+      currentIdx = idx;
+      const period = DATA.periods[idx];
+      const eaTot = DATA.east_asia_total[idx];
+      const allTot = DATA.all_total[idx];
+      const pct = allTot > 0 ? ((eaTot / allTot) * 100).toFixed(2) : "0.00";
+
+      document.getElementById("period-badge").textContent = period;
+      document.getElementById("period-type-tag").textContent = period.includes("to") ? "十年累計" : "單一財政年度";
+      document.getElementById("ea-total-txt").textContent = fmtNum(eaTot);
+      document.getElementById("all-total-txt").textContent = fmtNum(allTot);
+      document.getElementById("ea-share-txt").textContent = pct + "%";
+
+      document.getElementById("timeline-slider").value = idx;
+      document.querySelectorAll(".tick-btn").forEach((b, bi) => {
+        b.classList.toggle("active", bi === idx);
+      });
+
+      if (animate) {
+        animateToPeriod(idx);
+      } else {
+        displayState = getPeriodSnapshot(idx);
+        drawSankey(displayState, idx);
+      }
+    }
+
+    function startPlayback() {
+      if (playTimer) clearInterval(playTimer);
+      isPlaying = true;
+      updatePlayButton();
+      playTimer = setInterval(() => {
+        const nextIdx = (currentIdx + 1) % DATA.periods.length;
+        updatePeriodUI(nextIdx, true);
+      }, stepDurationMs);
+    }
+
+    function pausePlayback() {
+      isPlaying = false;
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      updatePlayButton();
+    }
+
+    function updatePlayButton() {
+      const btn = document.getElementById("play-pause-btn");
+      if (isPlaying) {
+        btn.textContent = "⏸ 暫停";
+        btn.classList.remove("paused");
+      } else {
+        btn.textContent = "▶ 繼續播放";
+        btn.classList.add("paused");
+      }
+    }
+
+    function initTicks() {
+      const row = document.getElementById("ticks-row");
+      row.innerHTML = DATA.periods.map((p, i) => `
+        <button class="tick-btn ${i === 0 ? "active" : ""}" data-idx="${i}" title="${p}">${SHORT_TICK(p)}</button>
+      `).join("");
+
+      row.querySelectorAll(".tick-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          pausePlayback();
+          updatePeriodUI(Number(btn.dataset.idx), true);
+        });
+      });
+    }
+
+    document.getElementById("play-pause-btn").addEventListener("click", () => {
+      if (isPlaying) pausePlayback();
+      else startPlayback();
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      pausePlayback();
+      const idx = (currentIdx - 1 + DATA.periods.length) % DATA.periods.length;
+      updatePeriodUI(idx, true);
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      pausePlayback();
+      const idx = (currentIdx + 1) % DATA.periods.length;
+      updatePeriodUI(idx, true);
+    });
+
+    document.getElementById("replay-btn").addEventListener("click", () => {
+      updatePeriodUI(0, true);
+      startPlayback();
+    });
+
+    document.getElementById("timeline-slider").addEventListener("input", e => {
+      pausePlayback();
+      updatePeriodUI(Number(e.target.value), true);
+    });
+
+    document.querySelectorAll(".scale-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".scale-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        scaleMode = btn.dataset.scale;
+        drawSankey(displayState, currentIdx);
+      });
+    });
+
+    document.querySelectorAll(".speed-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        stepDurationMs = Number(btn.dataset.ms);
+        if (isPlaying) startPlayback();
+      });
+    });
+
+    initTicks();
+    updatePeriodUI(0, false);
+    startPlayback();
+  </script>
+</body>
+</html>
